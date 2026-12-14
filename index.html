@@ -31,6 +31,7 @@ button{font:inherit;cursor:pointer}
 .step b{display:block;font-size:15px}
 .step small{display:block;color:var(--sub);font-size:13px;line-height:1.5}
 .step:not(:last-child)::after{content:"▼";position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:var(--c);font-size:11px;line-height:1}
+.m2 .step::after{content:none}
 .arrow{align-self:center;text-align:center;font-size:28px;color:var(--ink);transition:color .3s}
 .m1{--c:var(--blue);--t:#eff6ff}.m2{--c:var(--purple);--t:#f5f3ff}.m3{--c:var(--green);--t:#ecfdf5}
 .flow.running .mod,.flow.running .arrow{opacity:.35}
