@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>迭代优化方案与第二轮候选序列 · 量子复联队</title>
+<style>
+:root{--ink:#1e293b;--sub:#475569;--line:#e2e8f0;--bg:#f8fafc;--blue:#2563eb;--purple:#7c3aed;--green:#059669;--orange:#ea580c;
+--mono:ui-monospace,"DejaVu Sans Mono","SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Droid Sans Fallback",sans-serif}
+header{background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;padding:44px 24px 40px;text-align:center}
+header h1{margin:0 0 8px;font-size:clamp(24px,4vw,38px)}
+header p{margin:0;opacity:.85}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+section{margin-bottom:48px}
+h2{font-size:24px;margin:0 0 6px}
+.lead{color:var(--sub);margin:0 0 20px}
+.hidden{display:none}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:10px;padding:10px 20px;background:var(--blue);color:#fff;font-weight:600}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.55;cursor:default;filter:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.flow{display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:stretch;gap:0}
+.mod{background:#fff;border:3px solid var(--c);border-radius:18px;overflow:hidden;transition:box-shadow .3s,transform .3s,opacity .3s}
+.mod h3{margin:0;background:var(--c);color:#fff;padding:12px 16px;font-size:18px;display:flex;align-items:center;gap:10px}
+.mod h3 i{font-style:normal;background:#fff;color:var(--c);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px}
+.mod .steps{padding:14px;display:flex;flex-direction:column;gap:16px}
+.step{position:relative;background:var(--t);border:2px solid var(--c);border-radius:12px;padding:10px 12px;text-align:center;transition:background .3s,transform .3s}
+.step b{display:block;font-size:15px}
+.step small{display:block;color:var(--sub);font-size:13px;line-height:1.5}
+.step:not(:last-child)::after{content:"▼";position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);color:var(--c);font-size:11px;line-height:1}
+.arrow{align-self:center;text-align:center;font-size:28px;color:var(--ink);transition:color .3s}
+.m1{--c:var(--blue);--t:#eff6ff}.m2{--c:var(--purple);--t:#f5f3ff}.m3{--c:var(--green);--t:#ecfdf5}
+.flow.running .mod,.flow.running .arrow{opacity:.35}
+.flow.running .mod.active{opacity:1;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent);transform:translateY(-3px)}
+.flow.running .mod.done,.flow.running .arrow.done{opacity:1}
+.flow.running .arrow.done{color:var(--green)}
+.mod.active .step{animation:pulse 1.2s ease-in-out infinite}
+.mod.active .step:nth-child(2){animation-delay:.2s}.mod.active .step:nth-child(3){animation-delay:.4s}
+@keyframes pulse{50%{background:#fff;transform:scale(1.02)}}
+.outbox{margin:18px 0 0 auto;width:calc((100% - 88px)/3);background:var(--orange);color:#fff;border-radius:16px;padding:14px;text-align:center;transition:opacity .3s}
+.outbox b{display:block;font-size:19px}.outbox small{opacity:.92}
+.feedback{margin-top:10px;color:var(--orange);font-size:14px;text-align:center}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.status{color:var(--sub);font-size:15px}
+@media(max-width:900px){.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);padding:6px 0}.outbox{width:100%}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.stat b{display:block;font-size:26px;line-height:1.2}.stat span{color:var(--sub);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.toolbar input[type=search],.toolbar select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.toolbar input[type=search]{flex:1;min-width:200px}
+.toolbar .spacer{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-left:6px solid var(--purple);border-radius:12px;padding:14px 16px}
+.card.opt{border-left-color:var(--blue)}
+.card .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rank{background:var(--ink);color:#fff;border-radius:8px;padding:1px 9px;font-weight:700;font-size:14px}
+.card .name{font-weight:700;font-size:18px}
+.tag{font-size:12px;border-radius:999px;padding:1px 10px;background:#f1f5f9;color:var(--sub)}
+.tag.denovo{background:#f5f3ff;color:var(--purple)}.tag.opt{background:#eff6ff;color:var(--blue)}
+.card .len{margin-left:auto;color:var(--sub);font-size:13px}
+.seq{font-family:var(--mono);font-size:13.5px;line-height:1.7;word-break:break-all;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:10px 0 8px;letter-spacing:.02em}
+.meta{font-size:13px;color:var(--sub)}.meta div{margin-top:2px}.meta b{color:var(--ink);font-weight:600}
+.card .actions{margin-top:10px;display:flex;gap:8px}
+.card .actions button{font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.card .actions button:hover{background:#f1f5f9}
+.empty{padding:40px;text-align:center;color:var(--sub);background:#fff;border:1px dashed var(--line);border-radius:12px}
+.placeholder{padding:48px 20px;text-align:center;color:var(--sub);background:#fff;border:2px dashed var(--line);border-radius:14px}
+.reveal{animation:fade .5s ease both}@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+footer{text-align:center;color:var(--sub);font-size:13px;padding:0 20px 32px}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>迭代优化方案 · 第二轮候选序列</h1>
+  <p>抗体赛道 · 量子复联队 · PVRIG VHH 纳米抗体</p>
+</header>
+<main>
+<section id="flowSection">
+  <h2>迭代优化流程</h2>
+  <p class="lead">点击“运行流程”按顺序演示三个模块。这是页面内的前端动画，不会在后台运行任何计算。</p>
+  <div class="flow" id="flow">
+    <div class="mod m1" data-i="0">
+      <h3><i>1</i>实验数据校准</h3>
+      <div class="steps">
+        <div class="step"><b>初赛湿实验反馈</b><small>8 条 VHH 的 KD · IC50 · 阻断标签</small></div>
+        <div class="step"><b>特征关联</b><small>结构 · 界面 · 理化特征 (至多 3 项)</small></div>
+        <div class="step"><b>线性回归 (LR) 打分器</b><small>目标 pKD · 留一交叉验证</small></div>
+      </div>
+    </div>
+    <div class="arrow" data-a="0">➜</div>
+    <div class="mod m2" data-i="1">
+      <h3><i>2</i>候选序列生成</h3>
+      <div class="steps">
+        <div class="step"><b>竞争表位约束 + 优选序列参考</b><small>PVRIG–PVRL2 复合物 9E6Y / 8X6B<br>HM-13 / HM-14 为正向参照</small></div>
+        <div class="step"><b>BoltzGen</b><small>生成候选序列与抗体–PVRIG 骨架</small></div>
+        <div class="step"><b>QCBM + AntibodyDesignBFN</b><small>按主链、抗原环境、CDR 掩码生成 CDR 变体</small></div>
+      </div>
+    </div>
+    <div class="arrow" data-a="1">➜</div>
+    <div class="mod m3" data-i="2">
+      <h3><i>3</i>多目标筛选排序</h3>
+      <div class="steps">
+        <div class="step"><b>序列与可开发性过滤</b><small>IMGT 编号 · 保护半胱氨酸 · 排除糖基化基序</small></div>
+        <div class="step"><b>复合物重预测</b><small>多随机种子 · CDR 构象 · 表位覆盖 · PVRL2 遮挡</small></div>
+        <div class="step"><b>综合排序</b><small>实验校准 + 阻断证据 (多构象几何一致性)</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="outbox" id="outbox"><b>输出：50 条候选 VHH 序列</b><small>去重 · 前列保留各序列簇代表</small></div>
+  <div class="feedback">↺ 下一轮实测反馈，持续迭代</div>
+  <div class="controls">
+    <button class="btn" id="runBtn">▶ 运行流程</button>
+    <button class="btn ghost" id="skipBtn">跳过动画，直接查看序列</button>
+    <span class="status" id="status">等待运行</span>
+  </div>
+</section>
+
+<section id="resultSection">
+  <h2>生成的 50 条候选序列</h2>
+  <p class="lead">序列、名称与排名均来自 <code>抗体序列.xlsx</code> (Round2 工作表)，页面未做任何改写。</p>
+  <div class="placeholder" id="placeholder">运行上方流程后，这里会显示 50 条候选序列。</div>
+  <div id="results" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="按名称或序列片段搜索">
+      <select id="typeSel"><option value="">全部类型</option><option>从头设计</option><option>优化改造</option></select>
+      <select id="sortSel"><option value="rank">按推荐排名</option><option value="name">按名称</option><option value="len">按长度</option></select>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="fastaBtn">下载 FASTA</button>
+      <button class="btn ghost" id="csvBtn">下载 CSV</button>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+</main>
+<footer>页面为静态展示，数据在构建时从 抗体序列.xlsx 读取并内嵌，没有后端。</footer>
+<script>
+const DATA = [{"rank": 1, "name": "BN-6889_0", "type": "从头设计", "parent": "", "seq": "APQVQESGPGLVKASQTLTLTCTVSGASGTLDLVTWGNENAGGVASIDARTGGTGYGPAVKGRATVTADASKKQATLRISSAKLSDSGTYYCAAAVAAGKAEVGALGQGTSVTVLS", "note": "", "check": "", "score": ""}, {"rank": 2, "name": "HM-13d", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGVDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 3, "name": "BN-4448_0", "type": "从头设计", "parent": "", "seq": "ELQVVESGGGLVQAGGSLRLSCTASGSGGDISLVTWVLQLPDGSGEGLASIDGTPKTNPKHKGRFTISKSGNTAYLQMNSLKPEDTGVYYCAAVAKTSGKGAIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 4, "name": "HM-13b", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGWVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 5, "name": "HM-13k", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDDAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 6, "name": "HM-13i", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGRCPPTGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 7, "name": "HM-13a", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASAKGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 8, "name": "BN-5082_0", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAASGTTAGLSLVTWVRQAPGKPGEGIATIDSNGTSYNPSVKGRFTISRDNSKSTAYLQMNSLKSEDTAVYYCAVATSEPGKGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 9, "name": "HM-14b", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGLVQPGGSLRLSCVASAKGFVYRPFCMAWFRQAPGKGREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLYLQMNSLRAEDTAVYYCAAGDSPDGRCPPTGPGLDVWGQGTLVTVSS", "note": "", "check": "", "score": ""}, {"rank": 10, "name": "HM-13h", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGRCPPLGPGMDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 11, "name": "HM-13g", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGMDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 12, "name": "HM-14c", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGLVQPGGSLRLSCVASAKGFVYRPFCMAWFRQAPGKGREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLYLQMNSLRAEDTAVYYCAAGDSPDGRCPPEGPGLDVWGQGTLVTVSS", "note": "", "check": "", "score": ""}, {"rank": 13, "name": "HM-13f", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPTGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 14, "name": "HM-13j", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGRCPPEGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 15, "name": "HM-14a", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGLVQPGGSLRLSCVASAKGFVYRPFCMAWFRQAPGKGREAVAGIDVFGGVTYADSVKGRFTASRDNAGFSLYLQMNSLRAEDTAVYYCAAGDSPDGRCPPLGPGMDVWGQGTLVTVSS", "note": "", "check": "", "score": ""}, {"rank": 16, "name": "BN-6047_1", "type": "从头设计", "parent": "", "seq": "QPQVQESGPGSVALSGTLTLTCTLSGSTGTLSLVTWARQPPGGAGEGIASYDGSTYVNDKFKGRATITVDNAKSQATLKLSSVTAADTATYYCAAYAGGSGAAGIGQGTSVTVSSAA", "note": "", "check": "", "score": ""}, {"rank": 17, "name": "BN-4840_1", "type": "从头设计", "parent": "", "seq": "ETQVVESGGGLVQAGGSLRLSCAASGSGAITYVVWARQLPGGAGEGVASKDGTPKYNDSVKGRFTISVDTAKQSAYLQMNSLKPEDSAVYYCAVAGSTKASSGFGQGTQVTVSGGLPG", "note": "", "check": "", "score": ""}, {"rank": 18, "name": "BN-5748_1", "type": "从头设计", "parent": "", "seq": "AVQVVESGGGLVQAGGSLRLSCAASSGTITEVTWIRQAPGKGGEGLASITSDGAYVNPSVKGRFTISRDTAKNTAYLQMNSLKSEDTAVYYCAVVTDAGAPGGGLGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 19, "name": "HM-13e", "type": "优化改造", "parent": "HR-151", "seq": "HVQLVESGGGSVQAGGSLRLSCVASATGFVYRPFCMAWFRQAPGKEREAVAGIDVFGDATYADSVKGRFTASRDNAGFSLFLQMNSLKPEDTAMYYCAAGDSPDGKCPPLGPGLDVWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 20, "name": "BN-6556_1", "type": "从头设计", "parent": "", "seq": "AAQVVESGGGLVQAGGSLRLSCASSGGGLSDVLWVRQTPGGVGEGLASITNGTASVADSAKGRFTASVDTSKSTAYLQMNSLKLEDTAVYYCAVATSDGTGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 21, "name": "BN-4007_0", "type": "从头设计", "parent": "", "seq": "EPQVVESGGGLVQAGGSLRLSCASSGGPIAYALWARQAPGKAGEGVASIDSDGSTSYNDSVKGRFTISKDTSKSTAYLQMNSLKAEDTAVYYCAIATSDGTGGIGQGTQVTVSSA", "note": "", "check": "", "score": ""}, {"rank": 22, "name": "BN-4308_0", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAASGSSGSISLATWVRQLPGGSGEAIASIDSSGNTYYNDSVKGRFTISKSGTTASLQMNSLQSSDTAVYYCAVVTSDGGGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 23, "name": "BN-6404_0", "type": "从头设计", "parent": "", "seq": "EIQVVESGGGLVQAGGSLTLSCAASGGTITAAVWLRQAPGKGPEFLAGIVDGKEAASAPRFSASQSGTTATLTMSSLQLEDTAVYYCAAYTSSSKPGPDGFAFGQGTQVTVSSA", "note": "", "check": "", "score": ""}, {"rank": 24, "name": "BN-3765_1", "type": "从头设计", "parent": "", "seq": "EPQVVESGGGLVQAGGSLRLSCAASGFTGAISAVTWTLNGKIVAANIDGEDVTAGSYKGRFTASVDTSKKTAYLQMNSLRPEDTGVYYCTVGFEDGKGAPGGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 25, "name": "BN-5450_1", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAVSGVSLSDALLTWERQSPGLGREGVGAVDPGTGATALGRGVASISASSSTTATLLLNSLTSSDTAVYYCIALYKGKEYWGQGTQVTVSPA", "note": "", "check": "", "score": ""}, {"rank": 26, "name": "BN-3970_0", "type": "从头设计", "parent": "", "seq": "EVQLVESGGGLVQAGGSLRLSCAASGITFSSSGIGWVRQAPGKGAEGVAAISASGGTTKYADSVKGRFTISRDNSKNTAYLQMNSLKAEDTAVYYCGAADGSVADTALNAFTGGGAAAAVAGAADAWGQGTLVTVSS", "note": "", "check": "", "score": ""}, {"rank": 27, "name": "BN-5423_1", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAVSGVNLKDAVVTWERQAPGKGREGVGAIDPGTGFTAGGKGGRFTVSADTSKNTAYLQMNSLKSEDTAVYYCVALYKGKAYWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 28, "name": "BN-2717_0", "type": "从头设计", "parent": "", "seq": "EVQLVESGGGLVQAGGSLRLSCAASGSSGTISLMSWYRQAPGKERQLVALIYSDGYTESLSRFTISRDDSKNTAYLQMNSLQTEDTAVYYCKAYTSEGDAWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 29, "name": "BN-4145_1", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAASGSSGAISLVTWLRQAPGKGPELLAASVDGKEAVSSPRFSISTSGTTATLQMSSLQTEDTGVYFCMVGTSDSSTFYEGQGTQVTVSSS", "note": "", "check": "", "score": ""}, {"rank": 30, "name": "BN-2052_1", "type": "从头设计", "parent": "", "seq": "QVQLVESGGGLVQAGGSLRLSCAASGFTFSSANMYWYRQAPGKGLEFLAYIDSSGNTFNEGRFTISRDDSKNTLYLQMNSLKPEDTAVYYCVASTSEGDYWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 31, "name": "BN-7101_1", "type": "从头设计", "parent": "", "seq": "QIQLVESGGGLVQAGGSLTLSCAASGASLDGALVTWLSQSGNLLGAIDTSTGATLESGSGRFTISASGTSATLKMSSLKTSDTGIYYCAVMYNGKWYEGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 32, "name": "BN-4345_0", "type": "从头设计", "parent": "", "seq": "SPQVVESGGGLVQAGGSLRLSCTASSGTITSVTWTRQLPGGAGEGVATIDDDGSTGYNDSVKGRFTISRSGNTAYLQMNSLKPEDTAVYYCAATTTAGGGLGQGTKVTVSSA", "note": "", "check": "", "score": ""}, {"rank": 33, "name": "BN-6710_1", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAYSASASSVDVISWVRQAPGKERETVASIGNGGGTGYNPSVKGRFTISRDNSKQTAYLQMNSLKSEDTAVYYCIVADYPKGYGWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 34, "name": "BN-2846_1", "type": "从头设计", "parent": "", "seq": "EVQLVESGGGLVQAGGSLRLSCAASGFTFSSADMYWFRQAPGKGRELLAYISSNGSTYNLGRFTISRDNSKNTVYLQMNSLQPEDTAVYYCAAYYNGKDYWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 35, "name": "BN-5901_0", "type": "从头设计", "parent": "", "seq": "QIQLVESGGGLVQAGGSLRLSCAFSGDSSSVDLMSWYRQAPGKEREGVASISNSGGTGYAPSVKGRFTISRDNAKNTVYLQMNPLRLEDTAVYYCVVASYPSGDAWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 36, "name": "BN-7240_1", "type": "从头设计", "parent": "", "seq": "EAQVVESGGGLVQAGGSLRLSCAASSGSLSYVNWYRQTPGGAGEGIASINSSNGTTYYNDKVKGRATISVDTSKSTAYLQLNSLKSEDTAVYYCAAVTSDGTGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 37, "name": "BN-4680_0", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAVSAPGLTIQYITWYRQAPGKGREWVAVIWYDGSTAYGDSVKGRFTISRDNAKNTAYLQMNSLKPEDTAVYYCVAAAAETEEAAAVSARGQGTLVTVSS", "note": "", "check": "", "score": ""}, {"rank": 38, "name": "BN-4118_1", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAYSAPASSIDGMGWYRQAPGKGREFVAVIWSDGSTFYADSVKGRFTISRDDAKNTAYLQMNSLKPEDTAVYYCAVYVRDPARGGATAYFGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 39, "name": "BN-4372_1", "type": "从头设计", "parent": "", "seq": "ETQVVESGGGLVQAGGSLTLSCAASGSGGGISLVTWSRQTPGGRGEGVATLSSSGASYASSVKGRFTISKSSSTSATLQMNSLKLEDTGVYYCAVVTSSGRGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 40, "name": "BN-7494_1", "type": "从头设计", "parent": "", "seq": "QVQVQESGGGLVQAGGSLRLSCAYSASSSDISLISWYRQAPGKPRGLVAAITSSGVTSSGARFTISRDDSKNTAYLQMNSLKSEDTAVYYCAVYSSTYGESWGQGTQVTVSSA", "note": "", "check": "", "score": ""}, {"rank": 41, "name": "BN-0027_0", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAASGSAGPVSLMLWYRQAPGKEREFLGAIIGSTTINNPENPRFSISRPSSTSSSLQMNSLKSEDTAVYYCEAYMYPSGEKAWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 42, "name": "BN-0351_0", "type": "从头设计", "parent": "", "seq": "QVQLVESGGGLVQAGGSLRLSCAASGFTFTSALMSWYRQAPGKGREWVASIDPGEGYTYYADGVKGRFTISADTSKNTAYLQMNSLKPEDTAVYYCAAWVREGSSSKEYWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 43, "name": "BN-4954_0", "type": "从头设计", "parent": "", "seq": "EVQVVESGGGLVQAGGSLRLSCAASSGTITTVNWYRQAPGKAGEGVASIDSDGSTSYNDSVKGRFTISRDTAKNTAYLQMNSLKPEDTAVYYCAIATTSGGGIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 44, "name": "BN-6049_1", "type": "从头设计", "parent": "", "seq": "ELQLVESGGGLVQAGGSLRLSCTASSGTISYASWGREGKGGVASIDSSGNTGYADSAKGRFTISKSGNTATLQMNSLKPEDTGVYLCAAYSSDLKSGGFGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 45, "name": "BN-5608_0", "type": "从头设计", "parent": "", "seq": "AAQVVESGGGLVQAGGSLRLSCASSAGAINEVVWANGNTGKSLAALIDGKAYTNPSHKGRVTISRSGTTATLQMNSLKTEDSGIYLCAAATTGGGGLGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 46, "name": "BN-1668_1", "type": "从头设计", "parent": "", "seq": "QVQLVESGGGLVQAGGSLRLSCAASGSTSLSSHDVLWFRQAPGKGPTWLAYIHSEGNTYSEGRFTISYDSSGKSVYLQMNSLESSDTAVYYCAAWYNGKWVWGQGTLVTVSSK", "note": "", "check": "", "score": ""}, {"rank": 47, "name": "BN-5341_0", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAVSGSVASLSLVTWVRQLPGGSGEGVATIDSDGTTSYNDSVKGRFTISRDNSKNTAYLQMNSLKPEDTAVYYCAVAVFLKDGSGAGAIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 48, "name": "BN-4903_0", "type": "从头设计", "parent": "", "seq": "APQVVESGGGLVQAGGSLTLSCAVSGAGTLDLVAWGLNGESVATISTKGTSYAPSVKGRFTISRSGNTSSLKMNSLQPEDSGLYTCVAVVKHDGKYEAAWGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 49, "name": "BN-6765_0", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAVSGSSGAISLVTWVRQLPGGAGESLARIDSDGSTYYNSSHKSRVTISKSGTTAYLKMSSLQPEDTAVYYCAAATADGKGAIGQGTQVTVSS", "note": "", "check": "", "score": ""}, {"rank": 50, "name": "BN-6333_1", "type": "从头设计", "parent": "", "seq": "QVQVVESGGGLVQAGGSLRLSCAASGAAIEYALWARQAPGKAGEGVATIDARTGTTKYADSVKGRFTISADTAKQTVYLQMNSLRSEDTGVYYCAVVTSDGTGGLGQGTQVTVSS", "note": "", "check": "", "score": ""}];
+const $ = s => document.querySelector(s);
+const flow = $('#flow'), mods = [...flow.querySelectorAll('.mod')], arrows = [...flow.querySelectorAll('.arrow')];
+const runBtn = $('#runBtn'), skipBtn = $('#skipBtn'), statusEl = $('#status');
+const STAGES = ['1 / 3 实验数据校准', '2 / 3 候选序列生成', '3 / 3 多目标筛选排序'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let running = false, shown = false;
+
+function resetFlow() {
+  flow.classList.remove('running');
+  [...mods, ...arrows].forEach(e => e.classList.remove('active', 'done'));
+}
+
+async function runFlow() {
+  if (running) return;
+  running = true;
+  runBtn.disabled = true;
+  resetFlow();
+  flow.classList.add('running');
+  for (let i = 0; i < mods.length; i++) {
+    mods[i].classList.add('active');
+    statusEl.textContent = '正在运行：' + STAGES[i];
+    await sleep(1500);
+    mods[i].classList.replace('active', 'done');
+    if (arrows[i]) arrows[i].classList.add('done');
+  }
+  statusEl.textContent = '完成：已输出 ' + DATA.length + ' 条候选序列';
+  runBtn.textContent = '↻ 重新运行';
+  runBtn.disabled = false;
+  running = false;
+  showResults(true);
+}
+
+function showResults(scroll) {
+  if (!shown) {
+    shown = true;
+    $('#placeholder').classList.add('hidden');
+    $('#results').classList.remove('hidden');
+    $('#results').classList.add('reveal');
+    renderStats();
+    render();
+  }
+  if (scroll) $('#resultSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderStats() {
+  const n = t => DATA.filter(d => d.type === t).length;
+  const lens = DATA.map(d => d.seq.length);
+  const cells = [
+    [DATA.length, '候选序列总数'],
+    [n('从头设计'), '从头设计 (BoltzGen)'],
+    [n('优化改造'), '优化改造 (基于 HR-151)'],
+    [Math.min(...lens) + '–' + Math.max(...lens), '序列长度 (aa)'],
+  ];
+  $('#stats').innerHTML = cells.map(c => '<div class="stat"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>').join('');
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function view() {
+  const q = $('#q').value.trim().toLowerCase(), t = $('#typeSel').value, s = $('#sortSel').value;
+  const list = DATA.filter(d => (!t || d.type === t) && (!q || d.name.toLowerCase().includes(q) || d.seq.toLowerCase().includes(q)));
+  const by = { rank: (a, b) => a.rank - b.rank, name: (a, b) => a.name.localeCompare(b.name), len: (a, b) => a.seq.length - b.seq.length };
+  return list.sort(by[s]);
+}
+
+function render() {
+  const list = view();
+  if (!list.length) { $('#cards').innerHTML = '<div class="empty">没有符合条件的序列</div>'; return; }
+  $('#cards').innerHTML = list.map(d => {
+    const opt = d.type === '优化改造';
+    return '<div class="card' + (opt ? ' opt' : '') + '">' +
+      '<div class="top"><span class="rank">#' + d.rank + '</span><span class="name">' + esc(d.name) + '</span>' +
+      '<span class="tag ' + (opt ? 'opt' : 'denovo') + '">' + esc(d.type) + '</span>' +
+      (opt ? '<span class="tag">来源 ' + esc(d.parent) + '</span>' : '') +
+      '<span class="len">' + d.seq.length + ' aa</span></div>' +
+      '<div class="seq">' + esc(d.seq) + '</div>' +
+      (d.note || d.check || d.score ? '<div class="meta"><div><b>设计说明：</b>' + esc(d.note) + '</div>' +
+      '<div><b>自检结果：</b>' + esc(d.check) + '</div>' +
+      '<div><b>评分依据：</b>' + esc(d.score) + '</div></div>' : '') +
+      '<div class="actions"><button data-copy="' + esc(d.seq) + '">复制序列</button></div></div>';
+  }).join('');
+}
+
+function download(name, content, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function toCsv() {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const full = DATA.some(d => d.note || d.check || d.score);
+  const head = ['rank', 'name', 'type', 'parent', 'length', 'sequence'].concat(full ? ['note', 'check', 'score'] : []);
+  const rows = DATA.slice().sort((a, b) => a.rank - b.rank).map(d =>
+    [d.rank, d.name, d.type, d.parent, d.seq.length, d.seq].concat(full ? [d.note, d.check, d.score] : []).map(q).join(','));
+  return '﻿' + head.join(',') + '\n' + rows.join('\n');
+}
+
+runBtn.onclick = runFlow;
+skipBtn.onclick = () => { if (!running) { resetFlow(); statusEl.textContent = '已跳过动画'; showResults(true); } };
+['#q', '#typeSel', '#sortSel'].forEach(s => $(s).addEventListener('input', render));
+$('#fastaBtn').onclick = () => download('round2_candidates.fasta',
+  DATA.slice().sort((a, b) => a.rank - b.rank).map(d => '>' + d.name + ' rank=' + d.rank + ' ' + d.type + '\n' + d.seq).join('\n') + '\n', 'text/plain');
+$('#csvBtn').onclick = () => download('round2_candidates.csv', toCsv(), 'text/csv');
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const done = () => { b.textContent = '已复制 ✓'; setTimeout(() => b.textContent = '复制序列', 1200); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(b.dataset.copy).then(done);
+  else { const t = document.createElement('textarea'); t.value = b.dataset.copy; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+});
+</script>
+</body>
+</html>
